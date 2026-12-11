@@ -25,6 +25,7 @@ import {
 import {
   aiModeLabel,
   analysisInsights,
+  chatWithJing,
   getServerAI,
   hasModel,
   localReview,
@@ -254,7 +255,7 @@ function topbar() {
     </div>
     <div class="top-actions">
       ${model ? `<span class="ai-online" title="AI 已连接"><i></i>AI</span>` : ''}
-      <button class="icon-btn" data-nav="settings" aria-label="打开设置">${icon('gear')}</button>
+      ${ui.tab === 'settings' ? '' : `<button class="icon-btn" data-nav="settings" aria-label="打开设置">${icon('gear')}</button>`}
     </div>
   </header>`;
 }
@@ -771,12 +772,132 @@ function renderSheet() {
   if (ui.sheet.type === 'form') inner = formSheetHTML();
   else if (ui.sheet.type === 'review') inner = reviewSheetHTML();
   else if (ui.sheet.type === 'detail') inner = detailSheetHTML();
+  else if (ui.sheet.type === 'chat') inner = chatSheetHTML();
+  const isChat = ui.sheet.type === 'chat';
   root.innerHTML = `<div class="sheet-backdrop ${wasOpen ? 'no-anim' : ''}" data-action="close-sheet"></div>
-    <div class="sheet ${wasOpen ? 'no-anim' : ''}" role="dialog" aria-modal="true" aria-label="记账">
+    <div class="sheet ${isChat ? 'sheet-chat' : ''} ${wasOpen ? 'no-anim' : ''}" role="dialog" aria-modal="true" aria-label="${isChat ? '花前问小鲸' : '记账'}">
       <div class="sheet-grab"></div>
       ${inner}
     </div>`;
   ui.sheetWasOpen = true;
+  if (isChat) setTimeout(scrollChatToBottom, 30);
+}
+
+function scrollChatToBottom() {
+  const el = $('#chat-scroll');
+  if (el) el.scrollTop = el.scrollHeight;
+}
+
+function chatTypingHTML() {
+  return `<div class="chat-row assistant">
+    <span class="chat-avatar">${whaleMini(27)}</span>
+    <div class="chat-bubble chat-typing"><i></i><i></i><i></i><span>小鲸正在算…</span></div>
+  </div>`;
+}
+
+function refreshChatUI() {
+  const sheet = ui.sheet;
+  if (!sheet || sheet.type !== 'chat') return;
+  const messages = sheet.messages || [];
+  const scroll = $('#chat-scroll');
+  if (scroll) {
+    scroll.innerHTML = `${messages.map(chatMessageHTML).join('')}${sheet.pending ? chatTypingHTML() : ''}`;
+  }
+  const input = $('#chat-input');
+  if (input) input.readOnly = Boolean(sheet.pending);
+  const send = $('.chat-send');
+  if (send) send.disabled = Boolean(sheet.pending);
+  requestAnimationFrame(scrollChatToBottom);
+}
+
+function chatSheetHTML() {
+  const sheet = ui.sheet;
+  const messages = sheet.messages || [];
+  const connected = hasModel(state.settings);
+
+  return `<div class="sheet-head chat-sheet-head">
+    <div><p class="eyebrow">花之前，先聊两句</p><h2>花前问小鲸</h2></div>
+    <button class="sheet-close" data-action="close-sheet" aria-label="关闭">${icon('close')}</button>
+  </div>
+  <div class="chat-mode ${connected ? 'is-ai' : ''}">
+    <i></i><span>${connected ? esc(aiModeLabel(state.settings)) : '小鲸本地判断'}</span><em>结合你的账本</em>
+  </div>
+  <div class="chat-scroll" id="chat-scroll">
+    ${messages.map(chatMessageHTML).join('')}
+    ${sheet.pending ? chatTypingHTML() : ''}
+  </div>
+  <form id="chat-form" class="chat-composer" autocomplete="off">
+    <input id="chat-input" maxlength="120" placeholder="想买什么？比如：奶茶 28" ${sheet.pending ? 'readonly' : ''} aria-label="想买什么">
+    <button class="chat-send" type="submit" aria-label="发送" ${sheet.pending ? 'disabled' : ''}>${icon('arrow')}</button>
+  </form>
+  <p class="chat-footnote">${connected ? 'AI 结合你的预算回答，仅供参考' : '不联网也能问；接入 AI 后更懂你'}</p>`;
+}
+
+function chatMessageHTML(msg) {
+  if (msg.role === 'user') {
+    return `<div class="chat-row user"><div class="chat-bubble chat-bubble-user">${esc(msg.text)}</div></div>`;
+  }
+  if (msg.review) {
+    return `<div class="chat-row assistant">
+      <span class="chat-avatar">${whaleMini(27)}</span>
+      <div class="chat-bubble chat-review-bubble">
+        ${chatVerdictCard(msg.review)}
+        ${chatReviewActions(msg)}
+      </div>
+    </div>`;
+  }
+  return `<div class="chat-row assistant">
+    <span class="chat-avatar">${whaleMini(27)}</span>
+    <div class="chat-bubble">${esc(msg.text || '')}${msg.chips ? chatQuickChipsHTML() : ''}</div>
+  </div>`;
+}
+
+function chatVerdictCard(review) {
+  const meta = VERDICT_META[review.verdict] || VERDICT_META.neutral;
+  const comp = review.compensation || {};
+  const dailyCut = Number(comp.dailyCut) || 0;
+  const newDaily = Number(comp.newDaily) || 0;
+  const days = Math.max(0, Number(comp.days) || 0);
+  const plan = Array.isArray(comp.plan) ? comp.plan : [];
+  const digits = Number.isInteger(dailyCut) ? 0 : 1;
+  let compLine;
+  if (comp.kind === 'fixed' && dailyCut > 0) {
+    compLine = `之后每天约 ${money(newDaily, 2)}，共 ${days} 天`;
+  } else if (dailyCut > 0) {
+    compLine = `每天少花 ${money(dailyCut, digits)}，之后每天约 ${money(newDaily, 2)}`;
+  } else {
+    compLine = '今天额度内，不用额外补';
+  }
+  const source = review.source === 'ai'
+    ? `🤖 ${esc(review.model || 'AI')}`
+    : '🐳 本地判断';
+
+  return `<div class="chat-verdict verdict-${review.verdict}">
+    <div class="chat-verdict-top">
+      <span class="verdict-badge">${meta.emoji} ${meta.label}</span>
+      <span class="chat-score">${Math.round(review.score || 0)}<i>分</i></span>
+    </div>
+    <h3>${esc(review.title)}</h3>
+    <p class="chat-reason">${esc(review.reason)}</p>
+    <div class="chat-comp-line"><span>怎么补</span><strong>${compLine}</strong></div>
+    ${plan[0] ? `<p class="chat-plan">✓ ${esc(plan[0])}</p>` : ''}
+    <p class="chat-source">${source}</p>
+  </div>`;
+}
+
+function chatQuickChipsHTML() {
+  const chips = ['奶茶 18', '打车 35', '买件衣服 199', '今天还能花多少'];
+  return `<div class="chat-quick-chips">${chips.map((text) => `<button type="button" data-action="chat-quick" data-text="${esc(text)}">${esc(text)}</button>`).join('')}</div>`;
+}
+
+function chatReviewActions(msg) {
+  if (msg.saved) return `<div class="chat-result-note">✓ 已记下 ${money(msg.expense.amount)}</div>`;
+  if (msg.declined) return `<div class="chat-result-note is-muted">好，先不买 · 省下 ${money(msg.expense.amount)}</div>`;
+  const avoid = msg.review?.verdict === 'avoid';
+  return `<div class="chat-result-actions">
+    <button class="btn ${avoid ? 'btn-soft' : 'btn-primary'}" data-action="chat-save" data-mid="${esc(msg.id)}">记下这笔</button>
+    <button class="btn ${avoid ? 'btn-primary' : 'btn-soft'}" data-action="chat-decline" data-mid="${esc(msg.id)}">先不买</button>
+  </div>`;
 }
 
 function formSheetHTML() {
@@ -819,10 +940,9 @@ function formSheetHTML() {
     </label>
 
     <div class="sheet-actions">
-      <button type="button" class="btn btn-soft" data-action="precheck">${icon('sparkle')} 先问小鲸</button>
       <button type="submit" class="btn btn-primary">${editing ? '保存修改' : '记下来'}</button>
     </div>
-    <p class="form-tip">${hasModel(state.settings) ? '记账后 AI 会给出一份判断和弥补方案' : '记账后会得到小鲸的本地判断；在「我的」里可以接入大模型'}</p>
+    <p class="form-tip">${hasModel(state.settings) ? '记完自动让 AI 复盘；想先问，回首页点「花前问小鲸」' : '记完自动给小鲸复盘；想先问，回首页点「花前问小鲸」'}</p>
   </form>`;
 }
 
@@ -981,6 +1101,169 @@ function autoCategorize(note) {
   document.querySelectorAll('.cat-btn').forEach((el) => {
     el.classList.toggle('is-selected', el.dataset.cat === id);
   });
+}
+
+function openChat(prefill = '') {
+  clearToast();
+  ui.sheet = {
+    type: 'chat',
+    messages: [{
+      id: uid(),
+      role: 'assistant',
+      text: '想买什么？把金额和东西告诉我就行，比如「奶茶 28」。也可以问我今天还能花多少。',
+      chips: true,
+    }],
+    pending: false,
+  };
+  ui.sheetWasOpen = false;
+  render();
+  setTimeout(() => {
+    const input = $('#chat-input');
+    if (input && prefill) input.value = prefill;
+    if (input && !window.matchMedia?.('(pointer: coarse)').matches) input.focus();
+    scrollChatToBottom();
+  }, 240);
+}
+
+function parseChatPurchase(text) {
+  const raw = String(text || '').trim();
+  const match = raw.match(/(?:¥|￥)?\s*(\d+(?:\.\d{1,2})?)\s*(?:元|块(?:钱)?|rmb|RMB)?/);
+  if (!match) return null;
+  const amount = round2(Number(match[1]));
+  if (!Number.isFinite(amount) || amount <= 0) return { error: '金额没看清，再说一次？' };
+  if (amount > 100000) return { error: '金额太大啦，检查一下小数点。' };
+  let note = raw
+    .replace(match[0], ' ')
+    .replace(/(我想|想要|想买|要买|买|一个|一杯|一份|一件|今天|可以|吗|呢|啊|呀|块钱|块|元|钱|，|。|！|!|？|\?)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 30);
+  const category = guessCategoryFromNote(note) || guessCategoryFromNote(raw)
+    || (/买|购物|衣服|鞋|包|护肤/.test(raw) ? 'shopping' : 'other');
+  return { amount, category, note, date: defaultDate() };
+}
+
+function localChatAnswer(text) {
+  const stats = computeStats(state);
+  const q = String(text || '').replace(/\s/g, '');
+  const perDay = stats.daysLeft > 0 ? Math.max(0, stats.remaining) / stats.daysLeft : 0;
+
+  if (stats.phase === 'before') {
+    return `挑战从 ${monthDayCN(stats.start)} 才开始，预算是 ${money(stats.budget)}，每天大约 ${money(stats.dailyBase)}。`;
+  }
+  if (stats.phase === 'after') {
+    return stats.remaining >= 0
+      ? `挑战结束啦，一共花了 ${money(stats.spentTotal)}，还剩 ${money(stats.remaining)}。`
+      : `挑战结束啦，一共花了 ${money(stats.spentTotal)}，超出 ${money(-stats.remaining)}。`;
+  }
+  if (/还能花|剩多少|余额|额度|还能买/.test(q)) {
+    if (stats.remaining < 0) {
+      return `挑战金已经用完了，正在动用安全垫 ${money(-stats.remaining)}。今天额度也只剩 ${money(Math.max(0, stats.todayLeft))}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+    }
+    if (stats.todayLeft < 0) {
+      return `今天额度用完了，超出 ${money(-stats.todayLeft)}。挑战余额还剩 ${money(stats.remaining)}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+    }
+    return `今天还能花 ${money(stats.todayLeft)}。挑战余额 ${money(stats.remaining)}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+  }
+  if (/今天.*花|花了多少/.test(q)) {
+    return `今天已经花了 ${money(stats.spentToday)}，${stats.todayLeft >= 0 ? `额度还剩 ${money(stats.todayLeft)}` : `超出 ${money(-stats.todayLeft)}`}。`;
+  }
+  if (/超|补|怎么办/.test(q)) {
+    if (stats.todayLeft < 0) {
+      return `今天超出 ${money(-stats.todayLeft)}。接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}，先从奶茶、外卖这种可调整的地方收一收。`;
+    }
+    return '今天还在额度里，不用补。先把接下来几天的正餐安排好，再奖励自己一点小快乐。';
+  }
+  if (/预算/.test(q)) {
+    return `挑战预算是 ${money(stats.budget)}，已经花了 ${money(stats.spentTotal)}，还剩 ${money(stats.remaining)}。`;
+  }
+  return '告诉我想买什么、多少钱，比如「奶茶 28」，我帮你判断该不该花、花了怎么补。';
+}
+
+async function handleChatSend(raw) {
+  const text = String(raw || '').trim().slice(0, 120);
+  if (!text || !ui.sheet || ui.sheet.type !== 'chat' || ui.sheet.pending) return;
+  const sheet = ui.sheet;
+
+  sheet.messages.push({ id: uid(), role: 'user', text });
+  sheet.pending = true;
+  refreshChatUI();
+
+  const parsed = parseChatPurchase(text);
+  try {
+    if (parsed?.error) {
+      appendChatAssistant(parsed.error);
+    } else if (!parsed) {
+      let answer = localChatAnswer(text);
+      if (hasModel(state.settings)) {
+        try {
+          const reply = await chatWithJing(text, state);
+          answer = reply.text;
+        } catch (error) {
+          answer += '\n\n（AI 暂时没接上，先用本地数字回答）';
+        }
+      }
+      if (ui.sheet !== sheet) return;
+      sheet.messages.push({ id: uid(), role: 'assistant', text: answer });
+    } else if (!parsed.note) {
+      appendChatAssistant(`这 ${money(parsed.amount)} 花在什么上？补一句「奶茶」「打车」之类的，我就能判断。`);
+    } else {
+      const draft = {
+        id: `chat_${uid()}`,
+        amount: parsed.amount,
+        category: parsed.category,
+        note: parsed.note,
+        date: parsed.date,
+        createdAt: new Date().toISOString(),
+        ai: null,
+      };
+      let review;
+      try {
+        review = await reviewExpense(draft, state);
+      } catch (error) {
+        review = localReview(draft, state);
+      }
+      if (ui.sheet !== sheet) return;
+      sheet.messages.push({ id: uid(), role: 'assistant', review, expense: draft });
+    }
+  } catch (error) {
+    appendChatAssistant('小鲸刚刚走神了，再说一次？');
+  }
+
+  if (ui.sheet !== sheet) return;
+  sheet.pending = false;
+  refreshChatUI();
+  if (!window.matchMedia?.('(pointer: coarse)').matches) {
+    setTimeout(() => $('#chat-input')?.focus(), 20);
+  }
+}
+
+function appendChatAssistant(text) {
+  if (!ui.sheet || ui.sheet.type !== 'chat') return;
+  ui.sheet.messages.push({ id: uid(), role: 'assistant', text });
+}
+
+function saveChatMessage(mid) {
+  const msg = ui.sheet?.messages?.find((m) => m.id === mid);
+  if (!msg?.expense || msg.saved) return;
+  const expense = {
+    ...msg.expense,
+    id: uid(),
+    createdAt: new Date().toISOString(),
+    ai: msg.review || null,
+  };
+  state.expenses.unshift(expense);
+  persist();
+  msg.saved = true;
+  msg.savedId = expense.id;
+  refreshChatUI();
+}
+
+function declineChatMessage(mid) {
+  const msg = ui.sheet?.messages?.find((m) => m.id === mid);
+  if (!msg || msg.declined) return;
+  msg.declined = true;
+  refreshChatUI();
 }
 
 function openAdd(editId = null) {
@@ -1351,7 +1634,19 @@ document.addEventListener('click', (event) => {
     return;
   }
   if (action === 'open-ai-check') {
-    openAdd();
+    openChat();
+    return;
+  }
+  if (action === 'chat-quick') {
+    handleChatSend(actionEl.dataset.text || '');
+    return;
+  }
+  if (action === 'chat-save') {
+    saveChatMessage(actionEl.dataset.mid);
+    return;
+  }
+  if (action === 'chat-decline') {
+    declineChatMessage(actionEl.dataset.mid);
     return;
   }
   if (action === 'pick-cat') {
@@ -1438,6 +1733,15 @@ document.addEventListener('click', (event) => {
 
 document.addEventListener('submit', (event) => {
   event.preventDefault();
+  if (event.target.id === 'chat-form') {
+    const input = $('#chat-input');
+    const text = input?.value || '';
+    if (text.trim()) {
+      if (input) input.value = '';
+      handleChatSend(text);
+    }
+    return;
+  }
   if (event.target.id === 'expense-form') saveExpenseFromForm();
   else if (event.target.id === 'settings-form') saveSettings();
   else if (event.target.id === 'ai-form') saveAISettings();

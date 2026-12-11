@@ -2906,3 +2906,371 @@ svg {
     font-size: 16px;
   }
 }
+
+/* ───────────── 花前问小鲸 · 对话 ───────────── */
+
+.sheet.sheet-chat {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  min-height: 420px;
+  max-height: 92dvh;
+  overflow: hidden;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
+.sheet-chat .sheet-grab,
+.sheet-chat .sheet-head,
+.sheet-chat .chat-mode,
+.sheet-chat .chat-composer,
+.sheet-chat .chat-footnote {
+  flex: 0 0 auto;
+}
+
+.chat-sheet-head {
+  margin-bottom: 0;
+}
+
+.chat-mode {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0 2px 4px;
+  font-size: 8.5px;
+  color: #86a4b8;
+}
+
+.chat-mode i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a9c2d2;
+}
+
+.chat-mode.is-ai i {
+  background: #54c7ab;
+  box-shadow: 0 0 0 3px rgba(84, 199, 171, 0.13);
+}
+
+.chat-mode em {
+  margin-left: auto;
+  font-style: normal;
+  color: #a8c0d0;
+  font-size: 8px;
+}
+
+.chat-scroll {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: calc(92dvh - 190px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 2px 8px;
+  scrollbar-width: none;
+}
+
+.chat-scroll::-webkit-scrollbar {
+  width: 0;
+}
+
+.chat-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+
+.chat-row.user {
+  justify-content: flex-end;
+}
+
+.chat-avatar {
+  flex: 0 0 28px;
+  width: 28px;
+  margin-top: 2px;
+}
+
+.chat-avatar .whale {
+  width: 28px;
+  height: auto;
+}
+
+.chat-bubble {
+  max-width: 82%;
+  padding: 9px 11px;
+  border: 1px solid #e8f4fc;
+  border-radius: 16px 16px 16px 6px;
+  background: #fff;
+  color: #4a6f88;
+  font-size: 11px;
+  line-height: 1.72;
+  box-shadow: 0 8px 18px -18px rgba(47, 118, 168, 0.5);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-bubble-user {
+  border: 0;
+  border-radius: 16px 16px 6px 16px;
+  background: linear-gradient(135deg, #65b9ef, #3e91d5);
+  color: #fff;
+  box-shadow: 0 8px 18px -14px rgba(47, 128, 191, 0.7);
+}
+
+.chat-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.chat-quick-chips button {
+  padding: 5px 8px;
+  border: 1px solid #dceffb;
+  border-radius: 999px;
+  background: #f3fbff;
+  color: #4f87a8;
+  font-size: 8.5px;
+}
+
+.chat-review-bubble {
+  max-width: calc(100% - 34px);
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.chat-review-bubble .verdict {
+  margin: 0;
+  padding: 10px;
+  box-shadow: none;
+}
+
+.chat-review-bubble .verdict h3 {
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.chat-review-bubble .verdict-reason {
+  font-size: 10px;
+}
+
+.chat-review-bubble .comp-box {
+  margin-top: 9px;
+}
+
+.chat-review-bubble .encourage {
+  margin-top: 8px;
+}
+
+.chat-result-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.chat-result-actions .btn {
+  flex: 1;
+  height: 38px;
+  min-height: 38px;
+  border-radius: 12px;
+  font-size: 10px;
+}
+
+.chat-result-note {
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #eafaf5;
+  color: #3d9a86;
+  font-size: 9.5px;
+  text-align: center;
+}
+
+.chat-result-note.is-muted {
+  background: #f4fbff;
+  color: #7396ad;
+}
+
+.chat-typing {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #91adc1;
+  font-size: 9px;
+}
+
+.chat-typing i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #8fd3f7;
+  animation: chatDot 1.2s ease-in-out infinite;
+}
+
+.chat-typing i:nth-child(2) { animation-delay: 0.15s; }
+.chat-typing i:nth-child(3) { animation-delay: 0.3s; }
+.chat-typing span { margin-left: 3px; }
+
+@keyframes chatDot {
+  0%, 80%, 100% { opacity: 0.35; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-3px); }
+}
+
+.chat-composer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 0;
+  border-top: 1px solid #e8f4fc;
+}
+
+.chat-composer input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1.5px solid #dceffb;
+  border-radius: 14px;
+  outline: none;
+  background: #fff;
+  color: #315a76;
+  font-size: 16px;
+}
+
+.chat-composer input:focus {
+  border-color: #9dd4f4;
+  box-shadow: 0 0 0 3px rgba(123, 198, 240, 0.13);
+}
+
+.chat-composer input:disabled {
+  opacity: 0.65;
+}
+
+.chat-send {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #63b9f0, #3d91d6);
+  color: #fff;
+  box-shadow: 0 8px 16px -9px rgba(47, 128, 191, 0.75);
+}
+
+.chat-send .ico {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2;
+}
+
+.chat-send:disabled {
+  opacity: 0.5;
+}
+
+.chat-footnote {
+  margin: 6px 0 0;
+  text-align: center;
+  font-size: 7.5px;
+  color: #a3bccd;
+}
+
+/* 对话里的紧凑判断卡：不要把整份月报塞进气泡 */
+.chat-review-bubble {
+  white-space: normal;
+}
+
+.chat-verdict {
+  padding: 12px;
+  border: 1px solid #e6f2fb;
+  border-radius: 16px;
+  background: #fff;
+}
+
+.chat-verdict.verdict-worth {
+  background: linear-gradient(165deg, #f3fffb 0%, #ffffff 55%);
+  border-color: #d9f5ed;
+}
+
+.chat-verdict.verdict-neutral {
+  background: linear-gradient(165deg, #fffbf1 0%, #ffffff 55%);
+  border-color: #f8edcf;
+}
+
+.chat-verdict.verdict-avoid {
+  background: linear-gradient(165deg, #fff5f3 0%, #ffffff 55%);
+  border-color: #fbe3df;
+}
+
+.chat-verdict-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.chat-score {
+  font-family: var(--font-number);
+  font-size: 16px;
+  color: #5f8ba6;
+}
+
+.chat-score i {
+  font-style: normal;
+  font-size: 8px;
+  margin-left: 1px;
+}
+
+.chat-verdict h3 {
+  margin: 9px 0 4px;
+  font-size: 15px;
+  letter-spacing: -0.3px;
+  color: #1d4461;
+}
+
+.chat-reason {
+  font-size: 10px;
+  line-height: 1.7;
+  color: #5d7f97;
+}
+
+.chat-comp-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 8px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: #f2faff;
+}
+
+.chat-comp-line span {
+  flex: 0 0 auto;
+  font-size: 8px;
+  color: #7b9fb4;
+}
+
+.chat-comp-line strong {
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: #2f7db1;
+}
+
+.chat-plan {
+  margin-top: 6px;
+  font-size: 9px;
+  line-height: 1.65;
+  color: #6b8da3;
+}
+
+.chat-source {
+  margin-top: 6px;
+  font-size: 7.5px;
+  color: #a9bfce;
+}

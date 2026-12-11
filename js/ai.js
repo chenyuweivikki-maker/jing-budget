@@ -499,6 +499,28 @@ export async function reviewExpense(expense, state, options = {}) {
   }
 }
 
+export async function chatWithJing(question, state) {
+  const stats = computeStats(state);
+  const streak = computeStreak(state);
+  const recent = (state.expenses || [])
+    .filter((e) => e.date <= todayStr())
+    .slice(0, 5)
+    .map((e) => `${e.date} ${categoryOf(e.category).name} ${money(e.amount)} ${e.note || ''}`.trim())
+    .join('；') || '暂无';
+  const prompt = `你叫小鲸，是用户的中文记账搭子。说话温柔、具体、不爹味，偶尔可爱，但判断要清醒。
+【挑战】${stats.start} 至 ${stats.end}，共 ${stats.totalDays} 天，预算 ${money(stats.budget)}；总现金 ${money(stats.cash)}，安全垫 ${money(stats.cushion)}。
+【今天】${todayStr()}，第 ${stats.dayIndex}/${stats.totalDays} 天，还剩 ${stats.daysLeft} 天（含今天）。
+【账本】已花 ${money(stats.spentTotal)}，剩余 ${money(stats.remaining)}；今天已花 ${money(stats.spentToday)}；今天额度 ${money(stats.todayAllowance)}；今天还剩 ${money(stats.todayLeft)}；连续达标 ${streak.streak} 天。
+【最近】${recent}
+【用户问】${String(question || '').slice(0, 200)}
+请用 2–4 句中文回答。引用真实数字，具体、可执行。如果用户想买东西但没说金额/东西，先问清楚。不要输出 JSON，不要用 markdown，不要建议借钱、分期或投资。`;
+  const { content, model } = await callChat(state.settings, [
+    { role: 'system', content: '你是温柔、清醒、会算账的记账搭子小鲸。只输出自然中文。' },
+    { role: 'user', content: prompt },
+  ], 320);
+  return { text: cleanString(content, 500), model, source: 'ai' };
+}
+
 export async function testAI(config) {
   const useServerEnv = !config.apiKey?.trim() && serverAI.hasKey;
   const fake = {
