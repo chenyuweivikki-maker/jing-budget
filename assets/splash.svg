@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1290" height="2796" viewBox="0 0 1290 2796">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#F7FDFF"/>
+      <stop offset="0.38" stop-color="#E8F7FF"/>
+      <stop offset="1" stop-color="#C9E9FF"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.76" cy="0.18" r="0.7">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1290" height="2796" fill="url(#sky)"/>
+  <rect width="1290" height="2796" fill="url(#glow)"/>
+  <circle cx="1050" cy="430" r="94" fill="#FFFFFF" opacity="0.38"/>
+  <circle cx="190" cy="2280" r="62" fill="#FFFFFF" opacity="0.3"/>
+  <circle cx="1130" cy="2360" r="16" fill="none" stroke="#FFFFFF" stroke-width="4" opacity="0.65"/>
+  <circle cx="170" cy="520" r="12" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.6"/>
+  <path d="M0 2480c180-90 320-60 470 10s310 70 470 0 250-70 350-25v331H0z" fill="#FFFFFF" opacity="0.35"/>
+  <path d="M0 2570c210-70 350-30 520 25s300 55 460 5 220-50 310-20v216H0z" fill="#FFFFFF" opacity="0.24"/>
+  <g transform="translate(378 970) scale(4.45)">
+    <path d="M23 56c-8-6-18-3-19 4 8 0 9 6 9 11 8-1 12-7 12-14z" fill="#6EC1ED"/>
+    <path d="M26 58c0-22 18-38 43-38 26 0 44 15 44 36 0 20-18 34-43 34-22 0-37-9-44-21-2-3-3-7-3-11z" fill="#8FD3F7"/>
+    <path d="M38 79c8 9 21 14 37 14 20 0 35-9 40-22-4 17-19 28-40 28-18 0-30-7-37-20z" fill="#DFF4FF"/>
+    <path d="M66 78c-2 8 3 14 11 15-2-6 0-11 5-15z" fill="#63B9EA"/>
+    <circle cx="97" cy="50" r="4.6" fill="#1F4664"/>
+    <circle cx="98.6" cy="48.3" r="1.45" fill="#FFFFFF"/>
+    <ellipse cx="108" cy="62" rx="6.2" ry="3.6" fill="#FFB7C5" opacity="0.85"/>
+    <path d="M100 65c2.6 2.2 5.4 2.2 8 0" stroke="#5A9DC4" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <path d="M74 22c0-7 5-11 10-15M74 22c-2-7-7-9-12-11" stroke="#8FD3F7" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <circle cx="65" cy="12" r="3" fill="#8FD3F7" opacity="0.7"/>
+    <circle cx="88" cy="7" r="2.2" fill="#8FD3F7" opacity="0.5"/>
+  </g>
+  <g font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, sans-serif" text-anchor="middle">
+    <text x="645" y="1720" font-size="112" font-weight="700" fill="#17395A" letter-spacing="4">鲸打细算</text>
+    <text x="645" y="1818" font-size="38" fill="#5C849F" letter-spacing="2">2000 元，认真生活 31 天</text>
+    <text x="645" y="2508" font-size="30" fill="#6C94AD" letter-spacing="3">2026.12.11 — 2027.01.10</text>
+  </g>
+</svg>
