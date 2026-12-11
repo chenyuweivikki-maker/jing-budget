@@ -661,7 +661,7 @@ function installCardHTML() {
     <span class="install-icon">📲</span>
     <div>
       <strong>放到手机桌面</strong>
-      <p>${isIOS ? 'Safari 打开 → 底部分享按钮 → 添加到主屏幕' : '浏览器菜单 → 添加到主屏幕 / 安装应用'}</p>
+      <p>${isIOS ? '在 Safari 里点底部「分享」→「添加到主屏幕」' : '浏览器菜单 → 添加到主屏幕 / 安装应用'}</p>
     </div>
   </section>`;
 }
