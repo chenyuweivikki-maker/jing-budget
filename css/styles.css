@@ -3274,3 +3274,11 @@ svg {
   font-size: 7.5px;
   color: #a9bfce;
 }
+
+.save-feedback {
+  min-height: 13px;
+  margin: 7px 2px 0;
+  text-align: center;
+  font-size: 9px;
+  color: #3d9a86;
+}

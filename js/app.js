@@ -143,6 +143,15 @@ function clearToast() {
   if (root) root.innerHTML = '';
 }
 
+function flashSaved(selector, text) {
+  const el = $(selector);
+  if (!el) return;
+  el.textContent = `✓ ${text}`;
+  setTimeout(() => {
+    if (el.isConnected) el.textContent = '';
+  }, 2600);
+}
+
 function setTab(tab) {
   if (!VALID_TABS.includes(tab)) return;
   clearToast();
@@ -702,6 +711,7 @@ function settingsView() {
         <label class="field"><span>结束日期</span><input name="end" type="date" value="${esc(state.settings.end)}" required></label>
       </div>
       <button class="btn btn-primary btn-wide" type="submit">保存挑战设置</button>
+      <p class="save-feedback" id="settings-feedback" role="status"></p>
     </form>
   </section>
 
@@ -733,6 +743,7 @@ function settingsView() {
         <button type="button" class="btn btn-soft" data-action="test-ai">测试连接</button>
         <button type="submit" class="btn btn-primary">保存 AI 设置</button>
       </div>
+      <p class="save-feedback" id="ai-feedback" role="status"></p>
       <div id="ai-test-result" class="test-result"></div>
       ${ai.apiKey ? `<button type="button" class="text-link danger-link" data-action="clear-key">清除已保存的 Key</button>` : ''}
     </form>
@@ -1493,6 +1504,7 @@ function saveSettings() {
   persist();
   toast('挑战设置更新啦');
   render();
+  flashSaved('#settings-feedback', '挑战设置已保存');
 }
 
 function saveAISettings() {
@@ -1512,6 +1524,7 @@ function saveAISettings() {
   persist();
   toast(keyInput ? 'AI 设置已保存，记账时会自动判断' : 'AI 设置已保存');
   render();
+  flashSaved('#ai-feedback', 'AI 设置已保存');
 }
 
 function clearKey() {
