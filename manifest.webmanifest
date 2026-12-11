@@ -1,5 +1,5 @@
 {
-  "id": "./",
+  "id": "https://chenyuweivikki-maker.github.io/jing-budget/",
   "name": "鲸打细算 · 2000 元过一月",
   "short_name": "鲸打细算",
   "description": "一只叫小鲸的记账搭子，帮你分类、判断该不该花、算清怎么补回来。",
@@ -8,11 +8,17 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "portrait",
   "background_color": "#EFF9FF",
   "theme_color": "#EAF7FF",
-  "categories": ["finance", "lifestyle"],
+  "categories": [
+    "finance",
+    "lifestyle"
+  ],
   "icons": [
     {
       "src": "./assets/icon-192.png",

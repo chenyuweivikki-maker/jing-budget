@@ -2,6 +2,8 @@
 
 一只叫「小鲸」的记账搭子，陪你用 **2000 元过一个月**。
 
+**在线版：** https://chenyuweivikki-maker.github.io/jing-budget/
+
 不是冷冰冰的流水账：它会按分类记账、在花之前帮你判断值不值、花完之后算清楚每天要少花多少才能补回来。首页永远先告诉你一句话——**现在还能花多少**。
 
 - 挑战期：2026-12-11 至 2027-01-10（31 天）
@@ -11,7 +13,16 @@
 
 ![首页预览](preview.png)
 
-## 快速开始
+## 手机安装（iPhone 15 Pro Max）
+
+1. 用 iPhone 的 **Safari** 打开：https://chenyuweivikki-maker.github.io/jing-budget/
+2. 点底部中间的 **分享** 按钮
+3. 选 **添加到主屏幕** → 添加
+4. 从桌面打开「鲸打细算」，就是全屏 App 的样子
+
+首次打开后会把页面缓存到本机，之后没网也能打开账本（AI 需要联网）。启动图、桌面图标、状态栏和底部安全区都按 15 Pro Max 调过。
+
+## 本地运行
 
 需要 Python 3（macOS 自带）。不需要安装依赖，不需要构建。
 
@@ -97,7 +108,11 @@ python3 server.py
 3. 点「测试连接」
 4. 点「保存 AI 设置」
 
-之后记账时，浏览器会把请求发给本机的 `server.py`，由它转发到你填的 OpenAI 兼容接口。这样既解决了浏览器跨域，也不会把 Key 暴露给第三方页面。
+之后记账时：
+
+- 本地运行时，浏览器把请求发给本机的 `server.py`，由它转发到你填的 OpenAI 兼容接口，解决浏览器跨域。
+- GitHub Pages 静态版没有后端，浏览器会**直连**你填的接口。DeepSeek 支持浏览器跨域，实测可用；如果某个接口不支持跨域，请用本地 `server.py` 运行。
+- Key 只存在你自己的浏览器里，不会经过小鲸的服务器（静态版根本没有服务器）。
 
 支持的接口格式：`POST {baseUrl}/chat/completions`，请求头 `Authorization: Bearer <key>`。
 
@@ -123,6 +138,7 @@ AI_API_KEY=sk-xxx AI_BASE_URL=https://api.deepseek.com/v1 AI_MODEL=deepseek-chat
 
 - 账本和设置存在浏览器的 **localStorage**，不上传服务器。
 - AI 请求只发给你自己配置的模型接口；没有配置就不联网。
+- 在线版是纯静态页面；点「添加到主屏幕」后，页面和图标会被缓存，离线也能打开账本。
 - 「导出备份」会导出 JSON，但**不会包含 API Key**。
 - 导入备份会覆盖当前账本；如果本机已有 Key，会保留。
 - 换设备、换浏览器、清理浏览器数据前，记得先导出备份。
@@ -150,10 +166,12 @@ jing-budget/
 │   ├── data.js             # 分类、日期、预算统计、图表数据
 │   ├── ai.js               # 本地判断引擎 + 大模型调用 + 提示词
 │   └── store.js            # localStorage、备份校验
-├── server.py               # 静态服务器 + AI 代理（无第三方依赖）
+├── server.py               # 本地静态服务器 + AI 代理（无第三方依赖）
+├── sw.js                   # 离线壳（首页、样式、脚本、图标）
 ├── start.command           # macOS 双击启动
-├── manifest.webmanifest    # 可添加到主屏幕
-└── assets/whale.svg        # 小鲸图标
+├── manifest.webmanifest    # PWA 清单
+├── preview.png             # 首页预览
+└── assets/                 # 小鲸图标、iOS 桌面图标、启动图
 ```
 
 ## 常见问题
