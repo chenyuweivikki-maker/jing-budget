@@ -3282,3 +3282,43 @@ svg {
   font-size: 9px;
   color: #3d9a86;
 }
+
+/* 麦克风输入 */
+.chat-mic {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid #dceffb;
+  border-radius: 14px;
+  background: #eff9ff;
+  color: #4f8bb0;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.chat-mic:active {
+  transform: scale(0.95);
+}
+
+.chat-mic .ico {
+  width: 20px;
+  height: 20px;
+}
+
+.chat-mic.is-listening {
+  border-color: transparent;
+  background: linear-gradient(135deg, #ff9a92, #ef6f6f);
+  color: #fff;
+  animation: micPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 111, 111, 0.35); }
+  50% { box-shadow: 0 0 0 7px rgba(239, 111, 111, 0); }
+}
+
+.chat-mic:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}

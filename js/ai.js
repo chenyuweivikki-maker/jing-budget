@@ -610,9 +610,11 @@ export function analysisInsights(state) {
   const paceText = stats.paceDelta >= 0
     ? `整体比计划少花 ${amountText(stats.paceDelta)}，节奏很稳。`
     : `整体比计划多花 ${amountText(-stats.paceDelta)}，接下来每天收着点。`;
-  const perDay = stats.daysLeft > 0 ? Math.max(0, stats.remaining) / stats.daysLeft : 0;
+  const perDay = stats.daysAfter > 0 ? stats.futureDaily : 0;
   const nextText = stats.remaining >= 0
-    ? `按剩余预算，接下来 ${stats.daysLeft} 天每天约 ${amountText(perDay)}。`
+    ? (stats.daysAfter > 0
+      ? `${stats.todayLeft >= 0 ? `今天还能花 ${amountText(stats.todayLeft)}` : `今天已超 ${amountText(-stats.todayLeft)}`}；明天起 ${stats.daysAfter} 天每天约 ${amountText(perDay)}。`
+      : `今天是最后一天，${stats.todayLeft >= 0 ? `还能花 ${amountText(stats.todayLeft)}` : `已超 ${amountText(-stats.todayLeft)}`}。`)
     : `已超出预算 ${amountText(-stats.remaining)}，先保证吃饭和刚需。`;
   return [
     { emoji: stats.paceDelta >= 0 ? '🌊' : '⚠️', title: '节奏', text: paceText },

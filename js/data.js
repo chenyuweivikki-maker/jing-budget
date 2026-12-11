@@ -197,6 +197,7 @@ export function computeStats(state, date = todayStr()) {
       : 0;
   const todayLeft = round2(todayAllowance - spentToday);
   const remaining = round2(budget - spentTotal);
+  const futureDaily = daysAfter > 0 ? round2(Math.max(0, remaining) / daysAfter) : 0;
   const paceDelta = round2(idealThroughToday - spentTotal);
   const allSpent = sumAmount(state.expenses || []);
   const cashLeft = round2(cash - allSpent);
@@ -223,6 +224,7 @@ export function computeStats(state, date = todayStr()) {
     idealThroughToday,
     todayAllowance,
     todayLeft,
+    futureDaily,
     remaining,
     paceDelta,
     cashLeft,

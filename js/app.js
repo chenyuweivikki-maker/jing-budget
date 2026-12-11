@@ -154,6 +154,7 @@ function flashSaved(selector, text) {
 
 function setTab(tab) {
   if (!VALID_TABS.includes(tab)) return;
+  stopVoiceInput();
   clearToast();
   ui.tab = tab;
   ui.sheet = null;
@@ -283,6 +284,8 @@ function homeView() {
   const progress = stats.budget > 0 ? clamp((stats.spentTotal / stats.budget) * 100, 0, 100) : 0;
   const over = stats.todayLeft < -0.005 || stats.remaining < -0.005;
   const dayLabel = stats.phase === 'before' ? '待开始' : stats.phase === 'after' ? '已收官' : `DAY ${stats.dayIndex}<i>/${stats.totalDays}</i>`;
+  const futureLabel = stats.phase === 'before' ? '开始后每天' : stats.phase === 'after' ? '挑战已结束' : stats.daysAfter > 0 ? '明天起每天' : '今天最后一天';
+  const futureValue = stats.phase === 'before' ? money(stats.dailyBase, 1) : stats.phase === 'after' ? '—' : stats.daysAfter > 0 ? money(stats.futureDaily, 1) : '—';
 
   let paceNote;
   if (stats.phase === 'before') {
@@ -297,7 +300,9 @@ function homeView() {
       ? `今天额度用完了，接下来 ${stats.daysAfter} 天每天约 ${money(newDaily)}`
       : `挑战最后一天，超出的 ${money(-stats.todayLeft)} 只能从安全垫里扣`;
   } else {
-    paceNote = `今天额度 ${money(stats.todayAllowance)}，没花完会摊到后面的日子`;
+    paceNote = stats.daysAfter > 0
+      ? `今天额度 ${money(stats.todayAllowance)}，没花完会摊到明天起；明天起每天约 ${money(stats.futureDaily)}`
+      : `今天是最后一天，今天额度 ${money(stats.todayAllowance)}`;
   }
 
   const freshStart = stats.dayIndex === 1 && stats.spentTotal === 0;
@@ -341,8 +346,8 @@ function homeView() {
         <strong>${money(spentToday, 0)}</strong>
       </div>
       <div class="today-cell">
-        <span>日均额度</span>
-        <strong>${money(stats.dailyBase, 1)}</strong>
+        <span>${futureLabel}</span>
+        <strong>${futureValue}</strong>
       </div>
     </div>
 
@@ -539,7 +544,7 @@ function analysisView() {
   const series = dailySeries(state, 7);
   const progress = stats.budget > 0 ? clamp((stats.spentTotal / stats.budget) * 100, 0, 100) : 0;
   const paceGood = stats.paceDelta >= 0;
-  const perDay = stats.daysLeft > 0 ? round2(Math.max(0, stats.remaining) / stats.daysLeft) : 0;
+  const perDay = stats.daysAfter > 0 ? stats.futureDaily : 0;
 
   return `${topbar()}
   <section class="page-head">
@@ -554,11 +559,13 @@ function analysisView() {
       <span class="pace-pill ${paceGood ? 'good' : 'bad'}">${paceGood ? '省着 ' : '超速 '}${money(Math.abs(stats.paceDelta), 1)}</span>
     </div>
     <div class="progress"><i style="width:${progress}%"></i></div>
-    <div class="as-foot"><span>剩余 ${money(stats.remaining)}</span><span>日均 ${money(stats.dailyBase, 1)}</span></div>
-    <div class="forecast ${stats.remaining >= 0 ? 'good' : 'bad'}">
+    <div class="as-foot"><span>剩余 ${money(stats.remaining)}</span><span>基准日均 ${money(stats.dailyBase, 1)}</span></div>
+    <div class="forecast ${stats.remaining >= 0 && stats.todayLeft >= 0 ? 'good' : 'bad'}">
       <span>${stats.remaining >= 0 ? '📅' : '⚠️'}</span>
       <p>${stats.remaining >= 0
-        ? `接下来 ${stats.daysLeft} 天，每天约 ${money(perDay)}，刚好用完预算。`
+        ? (stats.daysAfter > 0
+          ? `${stats.todayLeft >= 0 ? `今天还能花 ${money(stats.todayLeft)}` : `今天已超 ${money(-stats.todayLeft)}`}；明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}。`
+          : `今天是最后一天，${stats.todayLeft >= 0 ? `还能花 ${money(stats.todayLeft)}` : `已超 ${money(-stats.todayLeft)}`}。`)
         : `已超出预算 ${money(-stats.remaining)}，先保证吃饭和刚需，再慢慢补。`}</p>
     </div>
   </section>
@@ -595,7 +602,7 @@ function analysisView() {
   </section>
 
   <section class="card chart-card">
-    <div class="section-head"><h2>最近 7 天</h2><span class="section-meta">虚线 = 日均 ${money(stats.dailyBase, 1)}</span></div>
+    <div class="section-head"><h2>最近 7 天</h2><span class="section-meta">虚线 = 基准日均 ${money(stats.dailyBase, 1)}</span></div>
     ${barsHTML(series, stats)}
   </section>`}
 
@@ -818,6 +825,8 @@ function refreshChatUI() {
   if (input) input.readOnly = Boolean(sheet.pending);
   const send = $('.chat-send');
   if (send) send.disabled = Boolean(sheet.pending);
+  const mic = $('.chat-mic');
+  if (mic) mic.disabled = Boolean(sheet.pending);
   requestAnimationFrame(scrollChatToBottom);
 }
 
@@ -839,6 +848,7 @@ function chatSheetHTML() {
   </div>
   <form id="chat-form" class="chat-composer" autocomplete="off">
     <input id="chat-input" maxlength="120" placeholder="想买什么？比如：奶茶 28" ${sheet.pending ? 'readonly' : ''} aria-label="想买什么">
+    <button class="chat-mic" type="button" data-action="chat-mic" aria-label="语音输入" aria-pressed="false" title="语音输入">${icon('mic')}</button>
     <button class="chat-send" type="submit" aria-label="发送" ${sheet.pending ? 'disabled' : ''}>${icon('arrow')}</button>
   </form>
   <p class="chat-footnote">${connected ? 'AI 结合你的预算回答，仅供参考' : '不联网也能问；接入 AI 后更懂你'}</p>`;
@@ -1114,7 +1124,96 @@ function autoCategorize(note) {
   });
 }
 
+let chatRecognition = null;
+let chatListening = false;
+
+function setChatListening(on) {
+  chatListening = Boolean(on);
+  const button = $('.chat-mic');
+  if (button) {
+    button.classList.toggle('is-listening', chatListening);
+    button.setAttribute('aria-pressed', chatListening ? 'true' : 'false');
+    button.setAttribute('aria-label', chatListening ? '停止语音输入' : '语音输入');
+  }
+  const input = $('#chat-input');
+  if (input) {
+    input.placeholder = chatListening ? '正在听，说完会自动填进来…' : '想买什么？比如：奶茶 28';
+  }
+}
+
+function stopVoiceInput() {
+  if (chatRecognition) {
+    try { chatRecognition.stop(); } catch (error) { /* ignore */ }
+  }
+  chatRecognition = null;
+  setChatListening(false);
+}
+
+function startVoiceInput() {
+  if (!ui.sheet || ui.sheet.type !== 'chat') return;
+  if (chatListening) {
+    stopVoiceInput();
+    return;
+  }
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition) {
+    toast('这个浏览器不支持语音输入，先用键盘打字吧');
+    return;
+  }
+  if (!window.isSecureContext) {
+    toast('语音输入需要 HTTPS 页面');
+    return;
+  }
+  try {
+    const recognition = new Recognition();
+    chatRecognition = recognition;
+    recognition.lang = 'zh-CN';
+    recognition.interimResults = true;
+    recognition.continuous = false;
+    recognition.maxAlternatives = 1;
+
+    const input = $('#chat-input');
+    const base = input?.value.trim() || '';
+    let finalText = '';
+
+    recognition.onstart = () => setChatListening(true);
+    recognition.onresult = (event) => {
+      let interim = '';
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const transcript = event.results[i][0]?.transcript || '';
+        if (event.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (input) {
+        input.value = [base, (finalText + interim).trim()].filter(Boolean).join(' ').slice(0, 120);
+      }
+    };
+    recognition.onerror = (event) => {
+      const messages = {
+        'not-allowed': '麦克风权限没开，去 Safari 设置里允许麦克风',
+        'service-not-allowed': '语音识别不可用，检查 Safari 麦克风权限',
+        'no-speech': '没听到声音，再说一次',
+        'network': '语音识别需要联网，检查一下网络',
+        'audio-capture': '找不到麦克风，检查一下设备',
+      };
+      if (event.error !== 'aborted') toast(messages[event.error] || '语音识别没成功，再试一次');
+    };
+    recognition.onend = () => {
+      chatRecognition = null;
+      setChatListening(false);
+      $('#chat-input')?.focus();
+    };
+    setChatListening(true);
+    recognition.start();
+  } catch (error) {
+    chatRecognition = null;
+    setChatListening(false);
+    toast('麦克风启动失败，先用键盘打字吧');
+  }
+}
+
 function openChat(prefill = '') {
+  stopVoiceInput();
   clearToast();
   ui.sheet = {
     type: 'chat',
@@ -1157,7 +1256,7 @@ function parseChatPurchase(text) {
 function localChatAnswer(text) {
   const stats = computeStats(state);
   const q = String(text || '').replace(/\s/g, '');
-  const perDay = stats.daysLeft > 0 ? Math.max(0, stats.remaining) / stats.daysLeft : 0;
+  const perDay = stats.daysAfter > 0 ? stats.futureDaily : 0;
 
   if (stats.phase === 'before') {
     return `挑战从 ${monthDayCN(stats.start)} 才开始，预算是 ${money(stats.budget)}，每天大约 ${money(stats.dailyBase)}。`;
@@ -1172,9 +1271,11 @@ function localChatAnswer(text) {
       return `挑战金已经用完了，正在动用安全垫 ${money(-stats.remaining)}。今天额度也只剩 ${money(Math.max(0, stats.todayLeft))}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
     }
     if (stats.todayLeft < 0) {
-      return `今天额度用完了，超出 ${money(-stats.todayLeft)}。挑战余额还剩 ${money(stats.remaining)}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+      return `今天额度用完了，超出 ${money(-stats.todayLeft)}。挑战余额还剩 ${money(stats.remaining)}，${stats.daysAfter > 0 ? `明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}。` : '今天是最后一天。'}`;
     }
-    return `今天还能花 ${money(stats.todayLeft)}。挑战余额 ${money(stats.remaining)}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+    return stats.daysAfter > 0
+      ? `今天还能花 ${money(stats.todayLeft)}。挑战余额 ${money(stats.remaining)}，明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}。`
+      : `今天是最后一天，还能花 ${money(stats.todayLeft)}。`;
   }
   if (/今天.*花|花了多少/.test(q)) {
     return `今天已经花了 ${money(stats.spentToday)}，${stats.todayLeft >= 0 ? `额度还剩 ${money(stats.todayLeft)}` : `超出 ${money(-stats.todayLeft)}`}。`;
@@ -1194,6 +1295,7 @@ function localChatAnswer(text) {
 async function handleChatSend(raw) {
   const text = String(raw || '').trim().slice(0, 120);
   if (!text || !ui.sheet || ui.sheet.type !== 'chat' || ui.sheet.pending) return;
+  stopVoiceInput();
   const sheet = ui.sheet;
 
   sheet.messages.push({ id: uid(), role: 'user', text });
@@ -1637,6 +1739,7 @@ document.addEventListener('click', (event) => {
   const action = actionEl.dataset.action;
 
   if (action === 'close-sheet') {
+    stopVoiceInput();
     ui.sheet = null;
     ui.sheetWasOpen = false;
     render();
@@ -1648,6 +1751,10 @@ document.addEventListener('click', (event) => {
   }
   if (action === 'open-ai-check') {
     openChat();
+    return;
+  }
+  if (action === 'chat-mic') {
+    startVoiceInput();
     return;
   }
   if (action === 'chat-quick') {
@@ -1774,6 +1881,7 @@ document.addEventListener('change', (event) => {
 
 document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && ui.sheet) {
+    stopVoiceInput();
     ui.sheet = null;
     ui.sheetWasOpen = false;
     render();
