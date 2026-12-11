@@ -1,5 +1,5 @@
 /* 鲸打细算 · 离线壳 */
-const CACHE_NAME = 'jing-budget-shell-v6';
+const CACHE_NAME = 'jing-budget-shell-v7';
 const SCOPE = self.registration.scope;
 const asset = (path) => new URL(path, SCOPE).href;
 

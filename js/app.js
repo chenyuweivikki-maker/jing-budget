@@ -1268,7 +1268,10 @@ function localChatAnswer(text) {
   }
   if (/还能花|剩多少|余额|额度|还能买/.test(q)) {
     if (stats.remaining < 0) {
-      return `挑战金已经用完了，正在动用安全垫 ${money(-stats.remaining)}。今天额度也只剩 ${money(Math.max(0, stats.todayLeft))}，接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}。`;
+      const next = stats.daysAfter > 0
+        ? `明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}`
+        : '今天是最后一天';
+      return `挑战金已经用完了，正在动用安全垫 ${money(-stats.remaining)}。今天额度也只剩 ${money(Math.max(0, stats.todayLeft))}，${next}。`;
     }
     if (stats.todayLeft < 0) {
       return `今天额度用完了，超出 ${money(-stats.todayLeft)}。挑战余额还剩 ${money(stats.remaining)}，${stats.daysAfter > 0 ? `明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}。` : '今天是最后一天。'}`;
@@ -1282,7 +1285,9 @@ function localChatAnswer(text) {
   }
   if (/超|补|怎么办/.test(q)) {
     if (stats.todayLeft < 0) {
-      return `今天超出 ${money(-stats.todayLeft)}。接下来 ${stats.daysLeft} 天每天约 ${money(perDay)}，先从奶茶、外卖这种可调整的地方收一收。`;
+      return stats.daysAfter > 0
+        ? `今天超出 ${money(-stats.todayLeft)}。明天起 ${stats.daysAfter} 天每天约 ${money(perDay)}，先从奶茶、外卖这种可调整的地方收一收。`
+        : `今天超出 ${money(-stats.todayLeft)}，这是最后一天，只能从安全垫里补。`;
     }
     return '今天还在额度里，不用补。先把接下来几天的正餐安排好，再奖励自己一点小快乐。';
   }
